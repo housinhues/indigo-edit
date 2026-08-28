@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>Indigo Edit — Housing Hues Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --surface: #121215;
+    --surface2: #1c1c22;
+    --border: rgba(255,255,255,0.06);
+    --border-hover: rgba(255,255,255,0.12);
+    --text: #efede9;
+    --muted: #8a8a8f;
+    --accent: #c9a96e;
+    --accent2: #e2cf9c;
+    --wedding: #d9b4c2;
+    --matric: #b2d8b2;
+    --corporate: #9bc1e0;
+    --bw: #d8d8d8;
+    --street: #8a97a3;
+    --nightlife: #c07adf;
+    --sunset: #e0a25f;
+    --danger: #e07a5f;
+    --success: #6bb86b;
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-body: 'DM Sans', 'Segoe UI', sans-serif;
+    --font-mono: 'DM Mono', 'Courier New', monospace;
+    --r: 12px;
+    --shadow: 0 8px 20px rgba(0,0,0,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  header {
+    padding: 1.75rem 2rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .logo-block h1 {
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .logo-block p {
+    font-size: 0.7rem;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .api-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.7rem;
+    font-family: var(--font-mono);
+    background: var(--surface);
+    padding: 0.3rem 0.9rem;
+    border-radius: 40px;
+    border: 1px solid var(--border);
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #6bb86b;
+    box-shadow: 0 0 4px #6bb86b;
+  }
+
+  main { padding: 2rem; max-width: 1300px; margin: 0 auto; }
+
+  .section-label {
+    font-size: 0.7rem;
+    font-family: var(--font-mono);
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    margin-bottom: 1rem;
+  }
+
+  /* upload zone */
+  .upload-zone {
+    border: 1.5px dashed var(--border-hover);
+    border-radius: var(--r);
+    padding: 2.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin: 0 0 1.5rem;
+    background: var(--surface);
+  }
+  .upload-zone:hover, .upload-zone.dragover { border-color: var(--accent); background: rgba(201,169,110,0.03); }
+  .upload-icon { font-size: 2rem; opacity: 0.6; margin-bottom: 0.6rem; }
+  .upload-zone h3 { font-size: 0.9rem; font-weight: 500; }
+  .upload-zone p { font-size: 0.7rem; color: var(--muted); margin-top: 4px; }
+
+  /* image grid */
+  .image-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+    margin: 0 0 1.5rem;
+  }
+  .img-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    overflow: hidden;
+    position: relative;
+  }
+  .img-card img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+  .img-card .img-status { padding: 6px 8px; display: flex; justify-content: space-between; align-items: center; font-size: 0.6rem; font-family: var(--font-mono); background: rgba(0,0,0,0.4); }
+  .status-badge { padding: 2px 6px; border-radius: 20px; font-size: 0.6rem; }
+  .status-badge.pending { background: rgba(136,136,136,0.2); color: #aaa; }
+  .status-badge.processing { background: rgba(201,169,110,0.2); color: var(--accent); }
+  .status-badge.done { background: rgba(107,184,107,0.2); color: var(--success); }
+  .status-badge.error { background: rgba(224,122,95,0.2); color: var(--danger); }
+  .img-remove {
+    position: absolute; top: 5px; right: 5px;
+    background: rgba(0,0,0,0.7);
+    border: none; color: white; width: 22px; height: 22px;
+    border-radius: 50%; cursor: pointer; font-size: 14px;
+    opacity: 0; transition: 0.1s;
+  }
+  .img-card:hover .img-remove { opacity: 1; }
+
+  /* step-2 panel: appears after upload */
+  .step-panel {
+    display: none;
+    margin: 0 0 1.8rem;
+    animation: fadeIn 0.25s ease;
+  }
+  .step-panel.visible { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* presets */
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 1.6rem;
+  }
+
+  .preset-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 1rem 1.1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .preset-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 2px 2px 0 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .preset-card.wedding::before { background: var(--wedding); }
+  .preset-card.matric::before { background: var(--matric); }
+  .preset-card.corporate::before { background: var(--corporate); }
+  .preset-card.bw::before { background: var(--bw); }
+  .preset-card.street::before { background: var(--street); }
+  .preset-card.nightlife::before { background: var(--nightlife); }
+  .preset-card.sunset::before { background: var(--sunset); }
+
+  .preset-card.active { border-color: var(--accent); background: var(--surface2); }
+  .preset-card.active::before { opacity: 1; }
+  .preset-card:hover { border-color: var(--border-hover); background: var(--surface2); }
+
+  .preset-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .wedding .preset-icon { background: rgba(217,180,194,0.15); color: var(--wedding); }
+  .matric .preset-icon { background: rgba(178,216,178,0.15); color: var(--matric); }
+  .corporate .preset-icon { background: rgba(155,193,224,0.15); color: var(--corporate); }
+  .bw .preset-icon { background: rgba(216,216,216,0.15); color: var(--bw); }
+  .street .preset-icon { background: rgba(138,151,163,0.15); color: var(--street); }
+  .nightlife .preset-icon { background: rgba(192,122,223,0.15); color: var(--nightlife); }
+  .sunset .preset-icon { background: rgba(224,162,95,0.15); color: var(--sunset); }
+
+  .preset-card h3 { font-size: 0.85rem; font-weight: 500; margin-bottom: 3px; }
+  .preset-card p { font-size: 0.66rem; color: var(--muted); line-height: 1.4; }
+
+  .preset-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .tag { font-size: 0.58rem; font-family: var(--font-mono); padding: 2px 8px; border-radius: 20px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); }
+
+  /* settings */
+  .settings-grid {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 0;
+  }
+  .setting-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 0.8rem 1.2rem;
+    flex: 1;
+    min-width: 160px;
+  }
+  .setting-block label { display: block; font-size: 0.65rem; font-family: var(--font-mono); color: var(--muted); text-transform: uppercase; margin-bottom: 0.5rem; }
+  .slider-row { display: flex; align-items: center; gap: 12px; }
+  .slider-row input { flex: 1; height: 3px; -webkit-appearance: none; background: var(--surface2); border-radius: 3px; }
+  .slider-row input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; background: var(--accent); border-radius: 50%; cursor: pointer; }
+  .slider-val { font-size: 0.7rem; font-family: var(--font-mono); color: var(--accent); min-width: 38px; text-align: right; }
+
+  /* progress */
+  .progress-bar-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 0.9rem 1.2rem;
+    margin-bottom: 1.5rem;
+    display: none;
+  }
+  .progress-bar-wrap.visible { display: block; }
+  .progress-top { display: flex; justify-content: space-between; font-size: 0.7rem; font-family: var(--font-mono); color: var(--muted); margin-bottom: 8px; }
+  .progress-track { height: 4px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
+
+  .action-bar { display: flex; gap: 12px; margin-bottom: 2rem; flex-wrap: wrap; }
+  .btn-primary {
+    background: var(--accent); color: #0a0a0c; border: none; border-radius: 40px;
+    padding: 0.65rem 1.8rem; font-weight: 500; font-size: 0.85rem; cursor: pointer;
+    transition: all 0.2s; font-family: var(--font-body);
+  }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-secondary {
+    background: transparent; border: 1px solid var(--border); border-radius: 40px;
+    padding: 0.65rem 1.4rem; color: var(--text); font-size: 0.85rem; cursor: pointer;
+    transition: 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* results */
+  .results-section { display: none; margin-top: 0.5rem; }
+  .results-section.visible { display: block; }
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    overflow: hidden;
+  }
+  .result-preview {
+    display: flex;
+    flex: 3;
+    min-width: 280px;
+  }
+  .result-before, .result-after {
+    flex: 1;
+    position: relative;
+  }
+  .result-before img, .result-after img {
+    width: 100%;
+    height: 160px;
+    object-fit: cover;
+    display: block;
+  }
+  .result-label {
+    position: absolute; bottom: 6px; left: 8px;
+    background: rgba(0,0,0,0.75);
+    font-size: 0.6rem;
+    font-family: var(--font-mono);
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+  .result-divider { width: 1px; background: var(--border); }
+  .result-meta {
+    flex: 1.2;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 180px;
+    border-left: 1px solid var(--border);
+  }
+  .result-filename { font-size: 0.75rem; font-weight: 500; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .result-ops { font-size: 0.65rem; font-family: var(--font-mono); color: var(--muted); line-height: 1.5; }
+  .result-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-approve, .btn-reject {
+    font-size: 0.7rem; font-family: var(--font-mono); padding: 5px 12px;
+    border-radius: 30px; cursor: pointer; transition: 0.1s;
+  }
+  .btn-approve { background: rgba(107,184,107,0.15); border: 1px solid rgba(107,184,107,0.3); color: #8bc48b; }
+  .btn-approve:hover { background: rgba(107,184,107,0.3); }
+  .btn-reject { background: rgba(224,122,95,0.15); border: 1px solid rgba(224,122,95,0.3); color: var(--danger); }
+  .btn-reject:hover { background: rgba(224,122,95,0.25); }
+
+  .footer-bar {
+    margin-top: 3rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.65rem;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .footer-bar span { color: var(--accent); }
+
+  @media (max-width: 680px) {
+    main { padding: 1.2rem; }
+    header { padding: 1rem; }
+    .result-preview { flex-direction: column; }
+    .result-divider { display: none; }
+    .result-meta { border-left: none; border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-block">
+    <h1>Indigo Edit</h1>
+    <p>Housing Hues · Studio Edition | offline · no AI</p>
+  </div>
+  <div class="api-status">
+    <div class="dot"></div>
+    <span>Professional Engine ready</span>
+  </div>
+</header>
+
+<main>
+  <p class="section-label">Upload photos</p>
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" accept="image/jpeg,image/png,image/webp" multiple id="fileInput" style="display:none">
+    <div class="upload-icon">⬆️</div>
+    <h3>Drop images or click to upload</h3>
+    <p>JPG · PNG · WEBP · up to 20 images</p>
+  </div>
+
+  <div class="image-grid" id="imageGrid"></div>
+
+  <div class="step-panel" id="stylePanel">
+    <p class="section-label">Choose shoot style</p>
+    <div class="presets" id="presetGrid">
+      <div class="preset-card wedding" data-preset="wedding">
+        <div class="preset-icon">♡</div>
+        <h3>Wedding / Romance</h3>
+        <p>Soft warmth, lifted shadows, gentle skin</p>
+        <div class="preset-tags"><span class="tag">warm grade</span><span class="tag">skin preservation</span></div>
+      </div>
+      <div class="preset-card matric" data-preset="matric">
+        <div class="preset-icon">★</div>
+        <h3>Matric / Prom</h3>
+        <p>Vibrant punch, bold contrast, high energy</p>
+        <div class="preset-tags"><span class="tag">vibrance+</span><span class="tag">pop</span></div>
+      </div>
+      <div class="preset-card corporate" data-preset="corporate">
+        <div class="preset-icon">◈</div>
+        <h3>Corporate / School</h3>
+        <p>Clean neutral, sharp detail, consistent</p>
+        <div class="preset-tags"><span class="tag">neutral</span><span class="tag">professional</span></div>
+      </div>
+      <div class="preset-card bw" data-preset="bw">
+        <div class="preset-icon">◐</div>
+        <h3>Black &amp; White</h3>
+        <p>Full monochrome, deep contrast, classic</p>
+        <div class="preset-tags"><span class="tag">mono</span><span class="tag">timeless</span></div>
+      </div>
+      <div class="preset-card street" data-preset="street">
+        <div class="preset-icon">▲</div>
+        <h3>Street Style</h3>
+        <p>Gritty grain, deep blacks, urban tone</p>
+        <div class="preset-tags"><span class="tag">moody</span><span class="tag">textured</span></div>
+      </div>
+      <div class="preset-card nightlife" data-preset="nightlife">
+        <div class="preset-icon">✦</div>
+        <h3>Nightlife</h3>
+        <p>Neon glow, punchy highlights, club energy</p>
+        <div class="preset-tags"><span class="tag">neon</span><span class="tag">high vibrance</span></div>
+      </div>
+      <div class="preset-card sunset" data-preset="sunset">
+        <div class="preset-icon">☀</div>
+        <h3>Sunset / Golden Hour</h3>
+        <p>Warm golden glow, soft flare, dreamy tone</p>
+        <div class="preset-tags"><span class="tag">golden</span><span class="tag">warm flare</span></div>
+      </div>
+    </div>
+
+    <div class="settings-grid">
+      <div class="setting-block">
+        <label>Edit intensity</label>
+        <div class="slider-row">
+          <input type="range" min="0.3" max="1.8" step="0.02" value="1.0" id="intensitySlider">
+          <span class="slider-val" id="intensityVal">100%</span>
+        </div>
+      </div>
+      <div class="setting-block">
+        <label>Output quality</label>
+        <div class="slider-row">
+          <input type="range" min="70" max="100" value="92" id="qualitySlider">
+          <span class="slider-val" id="qualityVal">92%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="progress-bar-wrap" id="progressWrap">
+    <div class="progress-top">
+      <span id="progressLabel">Waiting</span>
+      <span id="progressCount">0 / 0</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn-primary" id="processBtn" disabled>🎨 Process batch</button>
+    <button class="btn-secondary" id="clearBtn">🗑 Clear all</button>
+    <button class="btn-secondary" id="downloadBtn" style="display:none">📦 Download approved</button>
+  </div>
+
+  <div class="results-section" id="resultsSection">
+    <p class="section-label">✔️ Review & approve finals</p>
+    <div id="resultsList"></div>
+  </div>
+
+  <div class="footer-bar">
+    <p>Indigo Cousin Photography — <span>Housing Hues Agency</span></p>
+    <p>Powered by local color engine | no cloud, no AI</p>
+  </div>
+</main>
+
+<script>
+  // ------------------- STATE -------------------
+  let uploadedFiles = [];          // array of File objects
+  let processedResults = [];       // { file, originalSrc, editedSrc, description, approved }
+  let currentPreset = 'wedding';
+
+  // DOM elements
+  const fileInput = document.getElementById('fileInput');
+  const uploadZone = document.getElementById('uploadZone');
+  const imageGrid = document.getElementById('imageGrid');
+  const stylePanel = document.getElementById('stylePanel');
+  const presetGrid = document.getElementById('presetGrid');
+  const processBtn = document.getElementById('processBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const resultsSection = document.getElementById('resultsSection');
+  const resultsList = document.getElementById('resultsList');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressLabel = document.getElementById('progressLabel');
+  const progressCount = document.getElementById('progressCount');
+  const progressFill = document.getElementById('progressFill');
+  const intensitySlider = document.getElementById('intensitySlider');
+  const intensityVal = document.getElementById('intensityVal');
+  const qualitySlider = document.getElementById('qualitySlider');
+  const qualityVal = document.getElementById('qualityVal');
+
+  const PRESET_DISPLAY_NAMES = {
+    wedding: 'Wedding (warm, romantic)',
+    matric: 'Matric (vibrant, bold)',
+    corporate: 'Corporate (clean, neutral)',
+    bw: 'Black & White (monochrome)',
+    street: 'Street Style (gritty, urban)',
+    nightlife: 'Nightlife (neon, high energy)',
+    sunset: 'Sunset (golden, warm flare)'
+  };
+
+  // Helper: get preset parameters with intensity factor
+  function getPresetParams() {
+    const intensity = parseFloat(intensitySlider.value);
+    const base = {
+      wedding:   { exposure: 7,  contrast: 6,  warmth: 12, saturation: 5,    shadows: 9,  highlights: -3,  vibrance: 4  },
+      matric:    { exposure: 4,  contrast: 16, warmth: 4,  saturation: 16,   shadows: 4,  highlights: -6,  vibrance: 12 },
+      corporate: { exposure: 2,  contrast: 8,  warmth: 0,  saturation: 1,    shadows: 3,  highlights: -2,  vibrance: 1  },
+      bw:        { exposure: 3,  contrast: 20, warmth: 0,  saturation: -100, shadows: 6,  highlights: -8,  vibrance: 0  },
+      street:    { exposure: -2, contrast: 18, warmth: -3, saturation: -8,   shadows: 10, highlights: -10, vibrance: 6  },
+      nightlife: { exposure: 3,  contrast: 14, warmth: -6, saturation: 14,   shadows: 8,  highlights: -4,  vibrance: 16 },
+      sunset:    { exposure: 5,  contrast: 8,  warmth: 18, saturation: 10,   shadows: 6,  highlights: -5,  vibrance: 8  }
+    };
+    let p = base[currentPreset] || base.wedding;
+    let result = {};
+    for (let key in p) {
+      let val = p[key];
+      if (key === 'highlights') val = val * (intensity > 1 ? Math.pow(intensity, 0.8) : intensity);
+      else if (key === 'shadows') val = val * intensity;
+      else val = val * intensity;
+      if (key === 'exposure') result.exposure = Math.min(15, Math.max(-10, val));
+      else if (key === 'contrast') result.contrast = Math.min(30, Math.max(0, val));
+      else if (key === 'warmth') result.warmth = Math.min(20, Math.max(-15, val));
+      else if (key === 'saturation') result.saturation = Math.min(26, Math.max(-100, val));
+      else if (key === 'shadows') result.shadows = Math.min(18, Math.max(-4, val));
+      else if (key === 'highlights') result.highlights = Math.min(10, Math.max(-15, val));
+      else if (key === 'vibrance') result.vibrance = Math.min(18, Math.max(-3, val));
+    }
+    if (!result.vibrance && currentPreset !== 'bw') result.vibrance = 3;
+    return result;
+  }
+
+  // pure pixel processing (Canvas engine)
+  function applyImageEdits(src, presetParams, mimeType, qualityPercent) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = "Anonymous";
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        let data = imageData.data;
+        const { exposure, contrast, warmth, saturation, shadows, highlights, vibrance } = presetParams;
+
+        const expFactor = (exposure || 0) / 100;
+        const contFactor = (contrast || 0) / 100;
+        const warmthFactor = (warmth || 0) / 180;
+        const satFactor = Math.max(0, 1 + ((saturation || 0) / 100));
+        const shadowFactor = (shadows || 0) / 180;
+        const highFactor = (highlights || 0) / 200;
+        const vibFactor = (vibrance || 0) / 100;
+
+        for (let i = 0; i < data.length; i += 4) {
+          let r = data[i] / 255;
+          let g = data[i+1] / 255;
+          let b = data[i+2] / 255;
+
+          // exposure
+          r += expFactor * 0.35;
+          g += expFactor * 0.35;
+          b += expFactor * 0.35;
+
+          // contrast
+          r = (r - 0.5) * (1 + contFactor) + 0.5;
+          g = (g - 0.5) * (1 + contFactor) + 0.5;
+          b = (b - 0.5) * (1 + contFactor) + 0.5;
+
+          // shadows & highlights (luminance adaptive)
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (lum < 0.5) {
+            let boost = shadowFactor * (0.5 - lum);
+            r += boost; g += boost; b += boost;
+          } else {
+            let darken = highFactor * (lum - 0.5);
+            r -= darken; g -= darken; b -= darken;
+          }
+
+          // warmth (shift red/blue)
+          r += warmthFactor * 0.12;
+          b -= warmthFactor * 0.12;
+
+          // vibrance: boost less saturated colors
+          let maxChan = Math.max(r,g,b);
+          let minChan = Math.min(r,g,b);
+          let sat = maxChan - minChan;
+          let vibBoost = vibFactor * (1 - sat) * 0.7;
+          if (vibBoost > 0) {
+            r += (maxChan - r) * vibBoost;
+            g += (maxChan - g) * vibBoost;
+            b += (maxChan - b) * vibBoost;
+          }
+
+          // full saturation
+          const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+          r = gray + (r - gray) * satFactor;
+          g = gray + (g - gray) * satFactor;
+          b = gray + (b - gray) * satFactor;
+
+          data[i] = Math.min(255, Math.max(0, r * 255));
+          data[i+1] = Math.min(255, Math.max(0, g * 255));
+          data[i+2] = Math.min(255, Math.max(0, b * 255));
+        }
+        ctx.putImageData(imageData, 0, 0);
+        const quality = qualityPercent / 100;
+        const outType = mimeType === 'image/png' ? 'image/png' : 'image/jpeg';
+        const finalData = canvas.toDataURL(outType, quality);
+        resolve(finalData);
+      };
+      img.src = src;
+    });
+  }
+
+  // process single file via internal engine
+  async function processSingleFile(file, originalSrc) {
+    const params = getPresetParams();
+    const quality = parseInt(qualitySlider.value);
+    const presetDisplay = PRESET_DISPLAY_NAMES[currentPreset] || PRESET_DISPLAY_NAMES.wedding;
+    const description = `Preset: ${presetDisplay} | intensity ${Math.round(parseFloat(intensitySlider.value)*100)}% · local enhancement`;
+    const editedSrc = await applyImageEdits(originalSrc, params, file.type, quality);
+    return { editedSrc, description };
+  }
+
+  // render uploaded image card
+  function renderImageCard(file, originalUrl) {
+    const safeId = file.name.replace(/[^a-z0-9]/gi, '_');
+    if (document.getElementById(`card-${safeId}`)) return;
+    const card = document.createElement('div');
+    card.className = 'img-card';
+    card.id = `card-${safeId}`;
+    card.innerHTML = `
+      <img src="${originalUrl}" alt="${file.name}">
+      <button class="img-remove" data-name="${file.name}">✕</button>
+      <div class="img-status">
+        <span style="overflow:hidden;text-overflow:ellipsis;max-width:90px">${file.name.slice(0,18)}</span>
+        <span class="status-badge pending" id="badge-${safeId}">pending</span>
+      </div>
+    `;
+    imageGrid.appendChild(card);
+    const rmBtn = card.querySelector('.img-remove');
+    rmBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      removeFile(file.name);
+    });
+  }
+
+  function refreshStepPanelVisibility() {
+    const hasFiles = uploadedFiles.length > 0;
+    stylePanel.classList.toggle('visible', hasFiles);
+    processBtn.disabled = !hasFiles;
+  }
+
+  function removeFile(name) {
+    const idx = uploadedFiles.findIndex(f => f.name === name);
+    if (idx !== -1) uploadedFiles.splice(idx, 1);
+    const safeId = name.replace(/[^a-z0-9]/gi, '_');
+    const card = document.getElementById(`card-${safeId}`);
+    if (card) card.remove();
+    refreshStepPanelVisibility();
+    if (uploadedFiles.length === 0) {
+      resultsSection.classList.remove('visible');
+      downloadBtn.style.display = 'none';
+      processedResults = [];
+      resultsList.innerHTML = '';
+    }
+  }
+
+  function clearAll() {
+    uploadedFiles = [];
+    processedResults = [];
+    imageGrid.innerHTML = '';
+    resultsList.innerHTML = '';
+    resultsSection.classList.remove('visible');
+    progressWrap.classList.remove('visible');
+    downloadBtn.style.display = 'none';
+    refreshStepPanelVisibility();
+  }
+
+  // main batch processor
+  async function processBatch() {
+    if (uploadedFiles.length === 0) return;
+    processedResults = [];
+    resultsList.innerHTML = '';
+    resultsSection.classList.remove('visible');
+    downloadBtn.style.display = 'none';
+    progressWrap.classList.add('visible');
+    processBtn.disabled = true;
+
+    const total = uploadedFiles.length;
+    for (let i = 0; i < total; i++) {
+      const file = uploadedFiles[i];
+      const safeId = file.name.replace(/[^a-z0-9]/gi, '_');
+      const badge = document.getElementById(`badge-${safeId}`);
+      if (badge) { badge.textContent = 'processing'; badge.className = 'status-badge processing'; }
+      progressLabel.textContent = `Editing: ${file.name}`;
+      progressCount.textContent = `${i} / ${total}`;
+      progressFill.style.width = `${(i / total) * 100}%`;
+
+      try {
+        const originalDataUrl = await readFileAsDataURL(file);
+        const { editedSrc, description } = await processSingleFile(file, originalDataUrl);
+        processedResults.push({
+          file,
+          originalSrc: originalDataUrl,
+          editedSrc: editedSrc,
+          description: description,
+          approved: false
+        });
+        if (badge) { badge.textContent = 'done'; badge.className = 'status-badge done'; }
+      } catch (err) {
+        console.error(err);
+        if (badge) { badge.textContent = 'error'; badge.className = 'status-badge error'; }
+      }
+    }
+    progressFill.style.width = '100%';
+    progressLabel.textContent = 'Complete';
+    progressCount.textContent = `${total} / ${total}`;
+
+    renderAllResults();
+    resultsSection.classList.add('visible');
+    downloadBtn.style.display = 'inline-block';
+    processBtn.disabled = false;
+  }
+
+  function readFileAsDataURL(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = e => resolve(e.target.result);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderAllResults() {
+    resultsList.innerHTML = '';
+    processedResults.forEach((res, idx) => {
+      const card = document.createElement('div');
+      card.className = 'result-card';
+      card.setAttribute('data-idx', idx);
+      card.innerHTML = `
+        <div class="result-preview">
+          <div class="result-before"><img src="${res.originalSrc}" alt="before"><span class="result-label">BEFORE</span></div>
+          <div class="result-divider"></div>
+          <div class="result-after"><img src="${res.editedSrc}" alt="after"><span class="result-label" style="color:var(--accent)">AFTER</span></div>
+        </div>
+        <div class="result-meta">
+          <div><p class="result-filename">${res.file.name}</p><p class="result-ops">${res.description}</p></div>
+          <div class="result-actions"><button class="btn-approve" data-idx="${idx}">Approve</button><button class="btn-reject" data-idx="${idx}">Skip</button></div>
+        </div>
+      `;
+      resultsList.appendChild(card);
+      const approveBtn = card.querySelector('.btn-approve');
+      const rejectBtn = card.querySelector('.btn-reject');
+      approveBtn.addEventListener('click', () => toggleApprove(idx, approveBtn));
+      rejectBtn.addEventListener('click', () => rejectResult(idx, card));
+    });
+  }
+
+  function toggleApprove(idx, btn) {
+    processedResults[idx].approved = !processedResults[idx].approved;
+    btn.textContent = processedResults[idx].approved ? '✓ Approved' : 'Approve';
+    btn.style.background = processedResults[idx].approved ? 'rgba(107,184,107,0.35)' : 'rgba(107,184,107,0.15)';
+  }
+
+  function rejectResult(idx, cardEl) {
+    processedResults[idx].approved = false;
+    cardEl.style.opacity = '0.45';
+    const btn = cardEl.querySelector('.btn-approve');
+    if (btn) btn.textContent = 'Approve';
+  }
+
+  function downloadApproved() {
+    const approved = processedResults.filter(r => r.approved === true);
+    if (approved.length === 0) { alert('No approved images. Click "Approve" on the edited versions you wish to keep.'); return; }
+    approved.forEach(result => {
+      const a = document.createElement('a');
+      a.href = result.editedSrc;
+      a.download = `indigo_${result.file.name.replace(/\.[^/.]+$/, '')}_edited.jpg`;
+      a.click();
+    });
+  }
+
+  function handleNewFiles(files) {
+    const room = 20 - uploadedFiles.length;
+    if (room <= 0) { alert('Batch limit reached — 20 images max.'); return; }
+    const accepted = files.filter(f => /^image\/(jpeg|png|webp)$/.test(f.type)).slice(0, room);
+    accepted.forEach(file => {
+      uploadedFiles.push(file);
+      const reader = new FileReader();
+      reader.onload = e => renderImageCard(file, e.target.result);
+      reader.readAsDataURL(file);
+    });
+    refreshStepPanelVisibility();
+  }
+
+  // drag & drop + manual upload
+  function setupUpload() {
+    uploadZone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files) handleNewFiles(Array.from(e.target.files));
+      fileInput.value = '';
+    });
+    uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+    uploadZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadZone.classList.remove('dragover');
+      if (e.dataTransfer.files) handleNewFiles(Array.from(e.dataTransfer.files));
+    });
+  }
+
+  function setupPresetPicker() {
+    presetGrid.addEventListener('click', (e) => {
+      const card = e.target.closest('.preset-card');
+      if (!card) return;
+      presetGrid.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+      currentPreset = card.getAttribute('data-preset');
+    });
+    // default active state
+    presetGrid.querySelector('[data-preset="wedding"]').classList.add('active');
+  }
+
+  function setupSliders() {
+    intensitySlider.addEventListener('input', () => {
+      intensityVal.textContent = `${Math.round(parseFloat(intensitySlider.value) * 100)}%`;
+    });
+    qualitySlider.addEventListener('input', () => {
+      qualityVal.textContent = `${qualitySlider.value}%`;
+    });
+  }
+
+  function setupActions() {
+    processBtn.addEventListener('click', processBatch);
+    clearBtn.addEventListener('click', clearAll);
+    downloadBtn.addEventListener('click', downloadApproved);
+  }
+
+  // ------------------- INIT -------------------
+  setupUpload();
+  setupPresetPicker();
+  setupSliders();
+  setupActions();
+  refreshStepPanelVisibility();
+</script>
+</body>
+</html>
