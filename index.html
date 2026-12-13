@@ -24,6 +24,7 @@
     --street: #8a97a3;
     --nightlife: #c07adf;
     --sunset: #e0a25f;
+    --photo-editing: #78c6d4;
     --danger: #e07a5f;
     --success: #6bb86b;
     --font-display: 'Playfair Display', Georgia, serif;
@@ -194,6 +195,7 @@
   .preset-card.street::before { background: var(--street); }
   .preset-card.nightlife::before { background: var(--nightlife); }
   .preset-card.sunset::before { background: var(--sunset); }
+  .preset-card.photo-editing::before { background: var(--photo-editing); }
 
   .preset-card.active { border-color: var(--accent); background: var(--surface2); }
   .preset-card.active::before { opacity: 1; }
@@ -217,6 +219,7 @@
   .street .preset-icon { background: rgba(138,151,163,0.15); color: var(--street); }
   .nightlife .preset-icon { background: rgba(192,122,223,0.15); color: var(--nightlife); }
   .sunset .preset-icon { background: rgba(224,162,95,0.15); color: var(--sunset); }
+  .photo-editing .preset-icon { background: rgba(120,198,212,0.15); color: var(--photo-editing); }
 
   .preset-card h3 { font-size: 0.85rem; font-weight: 500; margin-bottom: 3px; }
   .preset-card p { font-size: 0.66rem; color: var(--muted); line-height: 1.4; }
@@ -422,6 +425,12 @@
         <p>Warm golden glow, soft flare, dreamy tone</p>
         <div class="preset-tags"><span class="tag">golden</span><span class="tag">warm flare</span></div>
       </div>
+      <div class="preset-card photo-editing" data-preset="photo-editing">
+        <div class="preset-icon">◉</div>
+        <h3>Photo Editing</h3>
+        <p>Direct-flash editorial grade with cyan shadows and warm skin</p>
+        <div class="preset-tags"><span class="tag">editorial flash</span><span class="tag">skin preserve</span></div>
+      </div>
     </div>
 
     <div class="settings-grid">
@@ -499,7 +508,8 @@
     bw: 'Black & White (monochrome)',
     street: 'Street Style (gritty, urban)',
     nightlife: 'Nightlife (neon, high energy)',
-    sunset: 'Sunset (golden, warm flare)'
+    sunset: 'Sunset (golden, warm flare)',
+    'photo-editing': 'Photo Editing (editorial flash)'
   };
 
   // Helper: get preset parameters with intensity factor
@@ -512,12 +522,14 @@
       bw:        { exposure: 3,  contrast: 20, warmth: 0,  saturation: -100, shadows: 6,  highlights: -8,  vibrance: 0  },
       street:    { exposure: -2, contrast: 18, warmth: -3, saturation: -8,   shadows: 10, highlights: -10, vibrance: 6  },
       nightlife: { exposure: 3,  contrast: 14, warmth: -6, saturation: 14,   shadows: 8,  highlights: -4,  vibrance: 16 },
-      sunset:    { exposure: 5,  contrast: 8,  warmth: 18, saturation: 10,   shadows: 6,  highlights: -5,  vibrance: 8  }
+      sunset:    { exposure: 5,  contrast: 8,  warmth: 18, saturation: 10,   shadows: 6,  highlights: -5,  vibrance: 8  },
+      'photo-editing': { exposure: 5, contrast: 14, warmth: 6, saturation: 12, shadows: 5, highlights: -9, vibrance: 10, skinProtection: 0.35 }
     };
     let p = base[currentPreset] || base.wedding;
     let result = {};
     for (let key in p) {
       let val = p[key];
+      if (key === 'skinProtection') { result.skinProtection = val; continue; }
       if (key === 'highlights') val = val * (intensity > 1 ? Math.pow(intensity, 0.8) : intensity);
       else if (key === 'shadows') val = val * intensity;
       else val = val * intensity;
@@ -546,7 +558,7 @@
         ctx.drawImage(img, 0, 0);
         let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         let data = imageData.data;
-        const { exposure, contrast, warmth, saturation, shadows, highlights, vibrance } = presetParams;
+        const { exposure, contrast, warmth, saturation, shadows, highlights, vibrance, skinProtection } = presetParams;
 
         const expFactor = (exposure || 0) / 100;
         const contFactor = (contrast || 0) / 100;
@@ -560,36 +572,39 @@
           let r = data[i] / 255;
           let g = data[i+1] / 255;
           let b = data[i+2] / 255;
+          const sourceR = r, sourceG = g, sourceB = b;
+          const skinLike = !!skinProtection && sourceR > 0.18 && sourceG > 0.10 && sourceB > 0.07 && sourceR > sourceG * 1.08 && sourceG > sourceB * 1.05 && (sourceR - sourceB) > 0.08;
+          const gradeMix = skinLike ? skinProtection : 1;
 
           // exposure
-          r += expFactor * 0.35;
-          g += expFactor * 0.35;
-          b += expFactor * 0.35;
+          r += expFactor * 0.35 * gradeMix;
+          g += expFactor * 0.35 * gradeMix;
+          b += expFactor * 0.35 * gradeMix;
 
           // contrast
-          r = (r - 0.5) * (1 + contFactor) + 0.5;
-          g = (g - 0.5) * (1 + contFactor) + 0.5;
-          b = (b - 0.5) * (1 + contFactor) + 0.5;
+          r = (r - 0.5) * (1 + contFactor * gradeMix) + 0.5;
+          g = (g - 0.5) * (1 + contFactor * gradeMix) + 0.5;
+          b = (b - 0.5) * (1 + contFactor * gradeMix) + 0.5;
 
           // shadows & highlights (luminance adaptive)
           const lum = 0.299 * r + 0.587 * g + 0.114 * b;
           if (lum < 0.5) {
-            let boost = shadowFactor * (0.5 - lum);
+            let boost = shadowFactor * (0.5 - lum) * gradeMix;
             r += boost; g += boost; b += boost;
           } else {
-            let darken = highFactor * (lum - 0.5);
+            let darken = highFactor * (lum - 0.5) * gradeMix;
             r -= darken; g -= darken; b -= darken;
           }
 
           // warmth (shift red/blue)
-          r += warmthFactor * 0.12;
-          b -= warmthFactor * 0.12;
+          r += warmthFactor * 0.12 * gradeMix;
+          b -= warmthFactor * 0.12 * gradeMix;
 
           // vibrance: boost less saturated colors
           let maxChan = Math.max(r,g,b);
           let minChan = Math.min(r,g,b);
           let sat = maxChan - minChan;
-          let vibBoost = vibFactor * (1 - sat) * 0.7;
+          let vibBoost = vibFactor * (1 - sat) * 0.7 * gradeMix;
           if (vibBoost > 0) {
             r += (maxChan - r) * vibBoost;
             g += (maxChan - g) * vibBoost;
@@ -598,9 +613,10 @@
 
           // full saturation
           const gray = 0.299 * r + 0.587 * g + 0.114 * b;
-          r = gray + (r - gray) * satFactor;
-          g = gray + (g - gray) * satFactor;
-          b = gray + (b - gray) * satFactor;
+          const effectiveSatFactor = 1 + (satFactor - 1) * gradeMix;
+          r = gray + (r - gray) * effectiveSatFactor;
+          g = gray + (g - gray) * effectiveSatFactor;
+          b = gray + (b - gray) * effectiveSatFactor;
 
           data[i] = Math.min(255, Math.max(0, r * 255));
           data[i+1] = Math.min(255, Math.max(0, g * 255));
